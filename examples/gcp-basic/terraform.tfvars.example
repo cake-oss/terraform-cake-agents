@@ -1,0 +1,15 @@
+# GCP project and region.
+project_id = "my-gcp-project"
+region     = "us-central1"
+
+# Cake-hosted DNS automation (from https://console.cake.ai).
+# The module creates the Google-managed TLS certificate and Cake points the
+# hostname at the load balancer; validation and renewal are automatic.
+install_key = "CHANGE_ME"
+
+# Bring-your-own DNS instead: omit install_key and set hostname +
+# certificate_name (a Google-managed GCP SSL certificate covering hostname —
+# see the module README's "Bring-your-own DNS" steps), then point the
+# hostname at the lb_ip output.
+# hostname         = "agents.example.com"
+# certificate_name = "agents-example-com"
