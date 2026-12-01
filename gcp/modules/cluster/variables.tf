@@ -1,6 +1,6 @@
 variable "name" {
   type        = string
-  description = "Cluster name. Used for the GKE cluster, VPC (when created), and the Managed SSL certificate."
+  description = "Cluster name. Used for the GKE cluster, VPC (when created), and other resource names."
 }
 
 variable "project_id" {
@@ -24,17 +24,21 @@ variable "cake_console_url" {
   default     = "https://console.cake.ai"
 }
 
-variable "install_key" {
-  type        = string
-  description = "Install key for Cake-hosted DNS automation. Used to hand the Managed SSL cert's validation CNAMEs to Cake's DNS API. Null in the bring-your-own DNS flow."
-  default     = null
-  sensitive   = true
-}
-
 variable "certificate_name" {
   type        = string
-  description = "Name of a GCP SSL certificate covering hostname, referenced by the Gateway via pre-shared-certs. Use a Google-managed certificate (gcloud compute ssl-certificates create --domains): it renews automatically as long as hostname resolves to a Google LB in this project. Required when install_key is null (bring-your-own DNS); null in the Cake-hosted DNS flow, where this module creates the certificate."
+  description = "Name of an existing GCP SSL certificate covering hostname, referenced by the Gateway via pre-shared-certs. Use a Google-managed certificate (gcloud compute ssl-certificates create --domains): it renews automatically as long as hostname resolves to a Google LB in this project. Bring-your-own DNS flows; null in the Cake-hosted DNS flow, which passes certificate_map_name instead."
   nullable    = true
+}
+
+variable "certificate_map_name" {
+  type        = string
+  description = "Name of a Certificate Manager certificate map covering hostname, attached to the Gateway via the networking.gke.io/certmap annotation. Cake-hosted DNS flow: the root module issues a DNS-01 Certificate Manager certificate through Cake's validation-record API. Null in the bring-your-own flows, which pass certificate_name instead."
+  nullable    = true
+
+  validation {
+    condition     = (var.certificate_name == null) != (var.certificate_map_name == null)
+    error_message = "Set exactly one of certificate_name (pre-shared SSL certificate) or certificate_map_name (Certificate Manager map)."
+  }
 }
 
 variable "zone_id" {
