@@ -75,10 +75,12 @@ terraform apply
 ```
 
 This provisions the GKE cluster, supporting infrastructure, and the cake-agents
-Helm release, then waits for the Managed SSL certificate to be issued (its
-validation CNAME is created through Cake-hosted DNS from your `install_key`).
-If certificate issuance times out, confirm your `install_key` is valid and
-re-run `terraform apply`.
+Helm release. The TLS certificate is a Certificate Manager certificate issued
+via DNS-01 — its validation CNAME is created through Cake-hosted DNS from your
+`install_key` — and typically reaches ACTIVE within minutes, in parallel with
+the bring-up; the load balancer serves TLS once it does. If the certificate
+stays PROVISIONING, confirm your `install_key` is valid and re-run
+`terraform apply`.
 
 ## Object storage
 

@@ -8,7 +8,7 @@ managed Postgres.
 
 A single `terraform apply` provisions a dedicated **GKE** cluster, supporting
 infrastructure (VPC + regional subnet with GKE alias ranges, Cloud SQL
-Postgres, a Managed SSL certificate, an opt-in in-project Artifact Registry
+Postgres, the TLS certificate, an opt-in in-project Artifact Registry
 mirror), and the cake-agents Helm release behind a GKE external HTTPS load
 balancer on a hostname you own.
 
@@ -30,12 +30,13 @@ one-time ECR mirror first — the example README has the exact commands.
 ## Prerequisites
 
 - GCP credentials with the permissions to apply the module (GKE admin, Cloud
-  SQL admin, Compute network + firewall + SSL cert, Artifact Registry admin
+  SQL admin, Compute network + firewall + SSL cert, Certificate Manager for
+  the install_key flow, Artifact Registry admin
   for the opt-in mirror, Cloud DNS record management for the install_key flow)
 - Cake's `artifactregistry.reader` grant on the `kflow-artifacts` project for
   the node SA (image pulls) — see Quickstart
 - These APIs enabled on the project: compute, container, artifactregistry,
-  sqladmin, cloudresourcemanager,
+  sqladmin, cloudresourcemanager, certificatemanager (install_key flow),
   servicenetworking (Cloud SQL private IP)
 - For Cake-hosted DNS automation: a Cake install key (`install_key`)
 - For bring-your-own DNS: a Google-managed SSL certificate for your hostname
@@ -52,7 +53,7 @@ one-time ECR mirror first — the example README has the exact commands.
 | GKE Standard cluster (regional) | Kubernetes control plane; node pool autoscales 2–6 nodes cluster-wide (GKE cluster autoscaler, the GCP equivalent of Karpenter) |
 | GCE PD CSI driver | Persistent volumes for session workloads (on by default in GKE) |
 | GKE external HTTPS load balancer | Provisioned by the GKE Gateway controller for the cake-agents Gateway + HTTPRoute (Gateway API, the GCP equivalent of AWS LBC + ALB) |
-| TLS certificate (GCP, pre-shared) | A GCP SSL certificate referenced by name (`certificate_name`) via the Gateway's pre-shared-certs option. Use a Google-managed certificate: it renews automatically. The install_key flow creates one for you |
+| TLS certificate | Bring-your-own DNS: a GCP SSL certificate referenced by name (`certificate_name`) via the Gateway's pre-shared-certs option — use a Google-managed certificate, it renews automatically. install_key flow: a Certificate Manager certificate issued via DNS-01 and attached through a certificate map, both created for you |
 | Cloud SQL Postgres (17) | State store for cake-agents, reached over the VPC's private path |
 | Artifact Registry (docker, opt-in) | In-project mirror of the cake-agents chart + images (`enable_artifact_registry`); by default the chart comes from Cake's public ECR and the images from Cake's `kflow-artifacts` registry |
 | cake-agents Helm release | The app, behind `https://<hostname>` |
@@ -70,12 +71,12 @@ see the Cloud SQL private-IP docs for the manual steps).
 
 ## DNS modes
 
-By default, set `install_key` and let the module create the Google-managed
-certificate; Cake's DNS automation then points the Cake-managed hostname at
-the LB IP (an A record — the module hands Cake the `lb_ip`), and the
-certificate validates and activates by itself (see TLS below). (Requires
-Cake Console support for IP/A-record targets in `managed-dns-records` —
-pending; the bring-your-own DNS flow below works today.)
+By default, set `install_key`: the module issues a Certificate Manager
+certificate via DNS-01 — Cake's DNS API creates the validation CNAME, so
+issuance needs no load-balancer visibility, runs in parallel with the cluster
+bring-up, and typically completes within minutes — and Cake's DNS automation
+points the Cake-managed hostname at the LB IP (an A record — the module hands
+Cake the `lb_ip`). See TLS below.
 
 For bring-your-own DNS, set `hostname` and `certificate_name`, and omit
 `install_key`. Optionally also set `zone_id`: when set, the module creates the
@@ -85,16 +86,25 @@ Route 53).
 
 ### TLS
 
-The Gateway terminates TLS with the GCP SSL certificate named by
-`certificate_name` (pre-shared-certs). Use a **Google-managed** certificate:
-Google issues and auto-renews it (90-day certs) with no PEM handling
-anywhere. Validation is HTTP-01 and needs no DNS records from you — Google's
-frontend answers the ACME challenge itself as long as the hostname resolves
-to a Google load balancer in this project, which is exactly what the DNS step
-of each flow does. The module's Gateway always includes an HTTP:80 listener,
-which the validation requires (an HTTPS-only Gateway fails validation with
-`FAILED_NOT_VISIBLE`). The same visibility rule applies at every renewal:
-keep the hostname pointed at the LB.
+In the `install_key` flow the Gateway terminates TLS with a **Certificate
+Manager** certificate (DNS-01): the root module creates a DNS authorization
+for the hostname, hands its validation CNAME to Cake's DNS API
+(`validation-records`), and issues a Google-managed certificate against it —
+no PEM handling, no load-balancer visibility requirement, and automatic
+renewals reusing the same DNS authorization (so the validation record must
+stay in place). The certificate is attached through a certificate map (the
+`networking.gke.io/certmap` Gateway annotation, rendered by the chart).
+
+In the bring-your-own flows the Gateway terminates TLS with the GCP SSL
+certificate named by `certificate_name` (pre-shared-certs). Use a
+**Google-managed** certificate: Google issues and auto-renews it (90-day
+certs) with no PEM handling anywhere. Validation is HTTP-01 and needs no DNS
+records from you — Google's frontend answers the ACME challenge itself as
+long as the hostname resolves to a Google load balancer in this project,
+which is exactly what the DNS step does. The module's Gateway always includes
+an HTTP:80 listener, which the validation requires (an HTTPS-only Gateway
+fails validation with `FAILED_NOT_VISIBLE`). The same visibility rule applies
+at every renewal: keep the hostname pointed at the LB.
 
 ### Bring-your-own DNS — manual steps
 
