@@ -94,9 +94,10 @@ resource "helm_release" "cake_agents" {
         }
       }
       gkeGateway = {
-        enabled         = true
-        certificateName = local.cert_name
-        addressName     = google_compute_global_address.cake_agents.name
+        enabled            = true
+        certificateName    = var.certificate_name == null ? "" : var.certificate_name
+        certificateMapName = var.certificate_map_name == null ? "" : var.certificate_map_name
+        addressName        = google_compute_global_address.cake_agents.name
       }
       pathPrefix = "/"
       postgresql = {
@@ -154,8 +155,10 @@ resource "helm_release" "cake_agents" {
 # External HTTPS entrypoint: rendered by the chart itself (gkeGateway values
 # above) -- a GKE Gateway API Gateway (GatewayClass
 # gke-l7-global-external-managed, a global external Application LB) +
-# HTTPRoute + HealthCheckPolicy, terminating TLS with the GCP SSL certificate
-# named in local.cert_name via the Gateway's pre-shared-certs option. The
+# HTTPRoute + HealthCheckPolicy, terminating TLS with either the pre-shared
+# compute SSL certificate (certificate_name, bring-your-own DNS flows) or the
+# Certificate Manager map (certificate_map_name, Cake-hosted DNS flow) via
+# the networking.gke.io/certmap Gateway annotation. The
 # chart owns the manifests (not terraform kubernetes_manifest resources) so
 # plan never needs cluster API access: a single apply works against a cluster
 # created in the same run, from any environment (including inside a k8s pod,
