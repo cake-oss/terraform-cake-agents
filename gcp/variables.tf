@@ -52,7 +52,7 @@ variable "cake_agents_chart_version" {
 variable "cake_agents_image_tag" {
   type        = string
   description = "Override for the cake-agents container image tag. When null, the image tag defaults to cake_agents_chart_version."
-  default     = "0.17.1"
+  default     = "0.17.2"
 }
 
 # --- DNS: bring-your-own or let the module create it ---

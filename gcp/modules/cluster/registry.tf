@@ -13,7 +13,7 @@
 #
 #   REG=684117700585.dkr.ecr.us-east-2.amazonaws.com
 #   AR="<region>-docker.pkg.dev/<project>/<repo>"   # the repo this module creates
-#   VER=0.17.1
+#   VER=0.17.2
 #
 #   aws ecr get-login-password --region us-east-2 | \
 #     helm registry login -u AWS --password-stdin "$REG"
