@@ -52,8 +52,8 @@ variable "cake_agents_chart_version" {
 
 variable "cake_agents_image_tag" {
   type        = string
-  description = "cake-agents container image tag. Defaults to 0.17.0: the default chart 0.17.1-alpha is a chart-only prerelease (adds the GKE Gateway templates) with no matching images. When null, the image tag defaults to cake_agents_chart_version."
-  default     = "0.17.0"
+  description = "Override for the cake-agents container image tag. When null, the image tag defaults to cake_agents_chart_version."
+  default     = "0.17.1"
 }
 
 # --- DNS: bring-your-own or let the module create it ---

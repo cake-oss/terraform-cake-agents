@@ -46,7 +46,7 @@ out-of-band mirror before applying (full commands in the example README):
 ```bash
 REG=684117700585.dkr.ecr.us-east-2.amazonaws.com
 AR="<region>-docker.pkg.dev/<project>/<repo>"
-VER=0.16.3
+VER=0.17.1
 
 aws ecr get-login-password --region us-east-2 | helm registry login -u AWS --password-stdin "$REG"
 gcloud auth configure-docker
