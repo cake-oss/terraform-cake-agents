@@ -29,7 +29,7 @@ Registry, so run a one-time out-of-band mirror first:
 REG=684117700585.dkr.ecr.us-east-2.amazonaws.com
 # The AR repo this module creates: <region>-docker.pkg.dev/<project_id>/<repo>
 AR="us-central1-docker.pkg.dev/my-gcp-project/cake-agents-cake-agents"
-VER=0.17.2
+VER=0.17.3
 
 aws ecr get-login-password --region us-east-2 | helm registry login --username AWS --password-stdin "$REG"
 gcloud auth configure-docker
