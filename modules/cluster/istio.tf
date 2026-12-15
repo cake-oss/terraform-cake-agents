@@ -46,7 +46,7 @@ locals {
   # Images come from docker.io/istio. The ECR pull-through cache this module
   # provisions only mirrors the Cake registry, so nodes pull istio images
   # through the NAT gateway directly.
-  istio_chart_repository = "https://istio-release.storage.googleapis.com/charts"
+  istio_chart_repository = "oci://gcr.io/istio-release/charts"
   istio_chart_version    = "1.30.5"
 
   cert_manager_namespace     = "cert-manager"
