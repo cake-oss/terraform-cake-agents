@@ -43,11 +43,18 @@ locals {
   # istiod's injected values, not from the gateway chart itself. 1.30 supports
   # Kubernetes 1.32-1.36, which covers this module's kubernetes_version.
   #
-  # Images come from docker.io/istio. The ECR pull-through cache this module
-  # provisions only mirrors the Cake registry, so nodes pull istio images
-  # through the NAT gateway directly.
-  istio_chart_repository = "oci://gcr.io/istio-release/charts"
-  istio_chart_version    = "1.30.5"
+  # The charts are vendored under charts/istio, packaged from the
+  # manifests/charts directory of the istio-<version> GitHub release tarball:
+  # istio's GCS chart repository and its gcr.io/registry.istio.io OCI
+  # registries reject unauthenticated pulls.
+  #
+  # Images come from docker.io/istio (global.hub on istiod), since the chart
+  # default registry.istio.io/release rejects unauthenticated pulls too. The
+  # ECR pull-through cache this module provisions only mirrors the Cake
+  # registry, so nodes pull istio images through the NAT gateway directly.
+  istio_chart_dir     = "${path.module}/charts/istio"
+  istio_chart_version = "1.30.5"
+  istio_image_hub     = "docker.io/istio"
 
   cert_manager_namespace     = "cert-manager"
   cert_manager_chart_version = "v1.21.2"
@@ -96,8 +103,7 @@ resource "helm_release" "istio_base" {
   namespace        = local.istio_namespace
   create_namespace = true
   name             = "istio-base"
-  repository       = local.istio_chart_repository
-  chart            = "base"
+  chart            = "${local.istio_chart_dir}/base-${local.istio_chart_version}.tgz"
   version          = local.istio_chart_version
   wait             = true
   timeout          = 900
@@ -113,15 +119,17 @@ resource "helm_release" "istio_base" {
 resource "helm_release" "istiod" {
   count = local.istio_enabled ? 1 : 0
 
-  namespace  = local.istio_namespace
-  name       = "istiod"
-  repository = local.istio_chart_repository
-  chart      = "istiod"
-  version    = local.istio_chart_version
-  wait       = true
-  timeout    = 900
+  namespace = local.istio_namespace
+  name      = "istiod"
+  chart     = "${local.istio_chart_dir}/istiod-${local.istio_chart_version}.tgz"
+  version   = local.istio_chart_version
+  wait      = true
+  timeout   = 900
 
   values = [yamlencode({
+    global = {
+      hub = local.istio_image_hub
+    }
     sidecarInjectorWebhook = {
       # Injection is enabled per namespace rather than cluster-wide: the release
       # namespace carries istio-injection=enabled (see
@@ -154,13 +162,12 @@ resource "helm_release" "istiod" {
 resource "helm_release" "istio_ingressgateway" {
   count = local.istio_enabled ? 1 : 0
 
-  namespace  = local.istio_namespace
-  name       = local.istio_gateway_name
-  repository = local.istio_chart_repository
-  chart      = "gateway"
-  version    = local.istio_chart_version
-  wait       = true
-  timeout    = 900
+  namespace = local.istio_namespace
+  name      = local.istio_gateway_name
+  chart     = "${local.istio_chart_dir}/gateway-${local.istio_chart_version}.tgz"
+  version   = local.istio_chart_version
+  wait      = true
+  timeout   = 900
 
   values = [yamlencode({
     service = {
