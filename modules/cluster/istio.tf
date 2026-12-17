@@ -43,11 +43,9 @@ locals {
   # istiod's injected values, not from the gateway chart itself. 1.30 supports
   # Kubernetes 1.32-1.36, which covers this module's kubernetes_version.
   #
-  # istio's own chart registries reject unauthenticated pulls, so the charts
-  # are mirrored next to the cake-agents chart (charts/istio/<chart>) by the
-  # kflow-ai/cake-agents "Mirror istio charts" workflow. Mirror a new version
-  # there before bumping istio_chart_version.
-  istio_chart_repository = "${local.chart_registry}/istio"
+  # The chart repository istio documents for Helm installs. The older GCS and
+  # gcr.io/us-docker.pkg.dev chart registries reject unauthenticated pulls.
+  istio_chart_repository = "https://blob.istio.io/istio-release/charts"
   istio_chart_version    = "1.30.5"
 
   # The istiod chart's default hub, registry.istio.io/release, rejects
