@@ -57,6 +57,14 @@ resource "aws_ecr_pull_through_cache_rule" "cake_agents" {
   custom_role_arn       = aws_iam_role.pull_through_cache[0].arn
 }
 
+resource "aws_ecr_pull_through_cache_rule" "docker_hub" {
+  count = local.docker_hub_pull_through ? 1 : 0
+
+  ecr_repository_prefix = var.docker_hub_repository_prefix
+  upstream_registry_url = "registry-1.docker.io"
+  credential_arn        = var.docker_hub_credential_arn
+}
+
 # Default EKS / Karpenter node policies (AmazonEC2ContainerRegistryReadOnly)
 # don't include ecr:BatchImportUpstreamImage or ecr:CreateRepository, which
 # are required to trigger pull-through cache imports on first pull.

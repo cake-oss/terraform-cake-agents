@@ -153,6 +153,24 @@ variable "registry" {
   default     = null
 }
 
+variable "docker_hub_credential_arn" {
+  type        = string
+  description = "ARN of a Secrets Manager secret holding Docker Hub credentials ({\"username\": ..., \"accessToken\": ...}) for an ECR pull-through cache of Docker Hub. The secret must be named with the ecr-pullthroughcache/ prefix and live in the cluster's account and region. When set (and enable_ecr_pull_through is true), istio images are pulled through that cache; when null, nodes pull them from docker.io directly."
+  default     = null
+}
+
+variable "docker_hub_repository_prefix" {
+  type        = string
+  description = "ECR repository prefix of the Docker Hub pull-through cache rule created when docker_hub_credential_arn is set. Images resolve to <account>.dkr.ecr.<region>.amazonaws.com/<prefix>/<namespace>/<image>."
+  default     = "docker-hub"
+}
+
+variable "istio_image_hub" {
+  type        = string
+  description = "Overrides the registry istiod and its injected sidecars and gateways pull istio images from (global.hub), e.g. a Docker Hub pull-through cache managed elsewhere in the account. When null, it is the Docker Hub pull-through cache if docker_hub_credential_arn is set, otherwise docker.io/istio."
+  default     = null
+}
+
 variable "database_multi_az" {
   type        = bool
   description = "Provision RDS in multi-AZ mode."
