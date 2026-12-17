@@ -99,6 +99,10 @@ module "cluster" {
   enable_ecr_pull_through = var.enable_ecr_pull_through
   registry                = var.registry
 
+  docker_hub_credential_arn    = var.docker_hub_credential_arn
+  docker_hub_repository_prefix = var.docker_hub_repository_prefix
+  istio_image_hub              = var.istio_image_hub
+
   cake_agents_chart_version           = local.cake_agents_chart_version
   cake_agents_chart_upstream_registry = var.cake_agents_chart_upstream_registry
   cake_agents_image_tag               = var.cake_agents_image_tag

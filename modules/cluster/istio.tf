@@ -43,11 +43,21 @@ locals {
   # istiod's injected values, not from the gateway chart itself. 1.30 supports
   # Kubernetes 1.32-1.36, which covers this module's kubernetes_version.
   #
-  # Images come from docker.io/istio. The ECR pull-through cache this module
-  # provisions only mirrors the Cake registry, so nodes pull istio images
-  # through the NAT gateway directly.
-  istio_chart_repository = "oci://gcr.io/istio-release/charts"
+  # istio's own chart registries reject unauthenticated pulls, so the charts
+  # are mirrored next to the cake-agents chart (charts/istio/<chart>) by the
+  # kflow-ai/cake-agents "Mirror istio charts" workflow. Mirror a new version
+  # there before bumping istio_chart_version.
+  istio_chart_repository = "${local.chart_registry}/istio"
   istio_chart_version    = "1.30.5"
+
+  # The istiod chart's default hub, registry.istio.io/release, rejects
+  # unauthenticated pulls; istio also publishes its images to Docker Hub.
+  # Prefer the Docker Hub pull-through cache when one is configured.
+  docker_hub_pull_through = var.enable_ecr_pull_through && var.docker_hub_credential_arn != null
+  istio_image_hub = coalesce(
+    var.istio_image_hub,
+    local.docker_hub_pull_through ? "${local.registry_host}/${var.docker_hub_repository_prefix}/istio" : "docker.io/istio",
+  )
 
   cert_manager_namespace     = "cert-manager"
   cert_manager_chart_version = "v1.21.2"
@@ -122,6 +132,9 @@ resource "helm_release" "istiod" {
   timeout    = 900
 
   values = [yamlencode({
+    global = {
+      hub = local.istio_image_hub
+    }
     sidecarInjectorWebhook = {
       # Injection is enabled per namespace rather than cluster-wide: the release
       # namespace carries istio-injection=enabled (see
