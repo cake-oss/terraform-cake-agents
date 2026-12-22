@@ -219,6 +219,11 @@ resource "helm_release" "cake_agents" {
         prefix  = var.s3_prefix
       }
     } : {},
+    {
+      webSearch = {
+        bedrock = var.bedrock_web_search
+      }
+    },
     var.slack == null ? {} : {
       slack = {
         secret = {
