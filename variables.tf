@@ -189,6 +189,17 @@ variable "database_final_snapshot" {
   default     = false
 }
 
+variable "bedrock_web_search" {
+  type = object({
+    enabled = optional(bool, true)
+    region  = optional(string, "us-east-1")
+    model   = optional(string, "us.amazon.nova-2-lite-v1:0")
+  })
+  description = "Session web search through Amazon Bedrock Nova web grounding, called by the control plane with its pod identity role. Nova web grounding is only offered through US cross-region inference profiles."
+  default     = {}
+  nullable    = false
+}
+
 variable "enable_s3_object_storage" {
   type        = bool
   description = "Provision S3 object storage for cake-agents and configure the Helm chart to use it."

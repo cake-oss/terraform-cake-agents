@@ -111,6 +111,8 @@ module "cluster" {
   database_deletion_protection = var.database_deletion_protection
   database_final_snapshot      = var.database_final_snapshot
 
+  bedrock_web_search = var.bedrock_web_search
+
   enable_s3_object_storage = var.enable_s3_object_storage
   s3_bucket_name_prefix    = var.s3_bucket_name_prefix
   s3_prefix                = var.s3_prefix
